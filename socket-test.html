@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Socket test</title>
+<script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+<style>
+body { font-family: Arial, sans-serif; max-width: 760px; margin: 20px auto; }
+input, button { padding: 6px; margin: 2px 0; }
+input { width: 100%; box-sizing: border-box; }
+#log { background: #111; color: #0f0; padding: 10px; height: 280px; overflow: auto; white-space: pre-wrap; font-size: 13px; }
+</style>
+</head>
+<body>
+<h3>Socket.io test</h3>
+<input id="token" placeholder="accessToken">
+<button onclick="connectSocket()">Connect</button>
+<input id="to" placeholder="to (user id) for a direct message">
+<input id="chatId" placeholder="chatId for an existing chat or a group">
+<input id="content" placeholder="message">
+<button onclick="sendMessage()">Send</button>
+<div id="log"></div>
+<script>
+let socket
+const log = (label, data) => {
+    const box = document.getElementById('log')
+    box.textContent += label + ' ' + (data === undefined ? '' : JSON.stringify(data)) + '\n'
+    box.scrollTop = box.scrollHeight
+}
+const connectSocket = () => {
+    if (socket) socket.disconnect()
+    socket = io('http://localhost:3000', { auth: { token: document.getElementById('token').value.trim() } })
+    socket.on('connect', () => log('connected', socket.id))
+    socket.on('connect_error', (error) => log('connect_error', error.message))
+    socket.on('message:new', (data) => log('message:new', data))
+    socket.on('notification:new', (data) => log('notification:new', data))
+    socket.on('chat:created', (data) => log('chat:created', data))
+}
+const sendMessage = () => {
+    const to = document.getElementById('to').value.trim()
+    const chatId = document.getElementById('chatId').value.trim()
+    const content = document.getElementById('content').value
+    const payload = chatId ? { chatId, content } : { to, content }
+    socket.emit('message:send', payload, (response) => log('ack', response))
+}
+</script>
+</body>
+</html>
